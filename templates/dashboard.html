@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<h1 style="color: #ff6b35; margin-bottom: 30px;">Dashboard</h1>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">{{ total_clients }}</div>
+        <div class="stat-label">Total Clientes</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">{{ active_loans }}</div>
+        <div class="stat-label">Préstamos Activos</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">${{ "%.2f"|format(total_amount_lent) }}</div>
+        <div class="stat-label">Monto Prestado</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">${{ "%.2f"|format(total_collected) }}</div>
+        <div class="stat-label">Total Cobrado</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Préstamos Recientes</h3>
+    </div>
+    
+    {% if recent_loans %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>Monto</th>
+                <th>Frecuencia</th>
+                <th>Cuota</th>
+                <th>Estado</th>
+                <th>Fecha</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for loan in recent_loans %}
+            <tr>
+                <td>{{ loan.client_name }}</td>
+                <td>${{ "%.2f"|format(loan.amount) }}</td>
+                <td>{{ loan.payment_frequency }}</td>
+                <td>${{ "%.2f"|format(loan.installment_amount) }}</td>
+                <td>{{ loan.status }}</td>
+                <td>{{ loan.start_date }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="text-align: center; color: #ccc; padding: 40px;">No hay préstamos registrados aún.</p>
+    {% endif %}
+</div>
+
+<div style="text-align: center; margin-top: 30px;">
+    <a href="{{ url_for('clients') }}" class="btn btn-primary" style="margin: 10px;">Gestionar Clientes</a>
+    <a href="{{ url_for('loans') }}" class="btn btn-primary" style="margin: 10px;">Gestionar Préstamos</a>
+    <a href="{{ url_for('collections') }}" class="btn btn-primary" style="margin: 10px;">Ver Cobros del Día</a>
+</div>
+{% endblock %}

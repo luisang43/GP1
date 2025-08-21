@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}{{ client.name }} - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h1 style="color: #ff6b35;">Perfil del Cliente</h1>
+    <div style="display: flex; gap: 10px;">
+        <a href="{{ url_for('edit_client', client_id=client.id) }}" class="btn btn-secondary">Editar</a>
+        <a href="{{ url_for('clients') }}" class="btn btn-primary">Volver a Clientes</a>
+    </div>
+</div>
+
+<!-- Client Information -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Información Personal</h3>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+        <div>
+            <strong style="color: #ff6b35;">Nombre:</strong><br>
+            <span style="font-size: 1.1rem;">{{ client.name }}</span>
+        </div>
+        <div>
+            <strong style="color: #ff6b35;">Cédula:</strong><br>
+            <span style="font-size: 1.1rem;">{{ client.cedula }}</span>
+        </div>
+        <div>
+            <strong style="color: #ff6b35;">Teléfono:</strong><br>
+            <span style="font-size: 1.1rem;">{{ client.phone or 'No registrado' }}</span>
+        </div>
+        <div>
+            <strong style="color: #ff6b35;">Cliente desde:</strong><br>
+            <span style="font-size: 1.1rem;">{{ client.created_at[:10] }}</span>
+        </div>
+    </div>
+    
+    {% if client.address %}
+    <div style="margin-top: 20px;">
+        <strong style="color: #ff6b35;">Dirección:</strong><br>
+        <span style="font-size: 1.1rem;">{{ client.address }}</span>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Financial Summary -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">${{ "%.2f"|format(total_borrowed) }}</div>
+        <div class="stat-label">Total Prestado</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">${{ "%.2f"|format(total_paid) }}</div>
+        <div class="stat-label">Total Pagado</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">${{ "%.2f"|format(total_balance) }}</div>
+        <div class="stat-label">Saldo Pendiente</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">{{ loans|length }}</div>
+        <div class="stat-label">Préstamos</div>
+    </div>
+</div>
+
+<!-- Loans History -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Historial de Préstamos</h3>
+    </div>
+    
+    {% if loans %}
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Monto</th>
+                    <th>Interés</th>
+                    <th>Frecuencia</th>
+                    <th>Cuota</th>
+                    <th>Pagado</th>
+                    <th>Saldo</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for loan in loans %}
+                <tr>
+                    <td>{{ loan.start_date }}</td>
+                    <td>${{ "%.2f"|format(loan.amount) }}</td>
+                    <td>{{ loan.interest_rate }}%</td>
+                    <td>{{ loan.payment_frequency }}</td>
+                    <td>${{ "%.2f"|format(loan.installment_amount) }}</td>
+                    <td>${{ "%.2f"|format(loan.total_paid) }}</td>
+                    <td>${{ "%.2f"|format(loan.balance) }}</td>
+                    <td>
+                        {% if loan.status == 'active' %}
+                            <span style="color: #28a745;">Activo</span>
+                        {% else %}
+                            <span style="color: #6c757d;">{{ loan.status }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="text-align: center; color: #ccc; padding: 40px;">Este cliente no tiene préstamos registrados.</p>
+    {% endif %}
+</div>
+
+<!-- Recent Payments -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Pagos Recientes</h3>
+    </div>
+    
+    {% if recent_payments %}
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Préstamo #</th>
+                    <th>Monto</th>
+                    <th>Cuota #</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in recent_payments %}
+                <tr>
+                    <td>{{ payment.payment_date }}</td>
+                    <td>{{ payment.loan_id }}</td>
+                    <td>${{ "%.2f"|format(payment.amount) }}</td>
+                    <td>{{ payment.installment_number or 'N/A' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="text-align: center; color: #ccc; padding: 40px;">No hay pagos registrados para este cliente.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Cobros del Día - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h1 style="color: #ff6b35;">Cobros del Día</h1>
+    <div style="display: flex; gap: 10px;">
+        <input type="date" id="dateFilter" value="{{ target_date }}" class="form-control" style="width: 150px;" onchange="changeDate()">
+        <a href="{{ url_for('add_payment') }}" class="btn btn-primary">Registrar Pago</a>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.today_due_count }}</div>
+        <div class="stat-label">Pagos Esperados Hoy</div>
+        <div style="font-size: 0.9rem; color: #ccc; margin-top: 5px;">
+            ${{ "%.2f"|format(stats.today_due_amount) }}
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.today_collected_count }}</div>
+        <div class="stat-label">Cobrados Hoy</div>
+        <div style="font-size: 0.9rem; color: #28a745; margin-top: 5px;">
+            ${{ "%.2f"|format(stats.today_collected_amount) }}
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number" style="color: #dc3545;">{{ stats.overdue_count }}</div>
+        <div class="stat-label">Pagos Vencidos</div>
+        <div style="font-size: 0.9rem; color: #dc3545; margin-top: 5px;">
+            ${{ "%.2f"|format(stats.overdue_amount) }}
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">{{ stats.week_collected_count }}</div>
+        <div class="stat-label">Esta Semana</div>
+        <div style="font-size: 0.9rem; color: #ccc; margin-top: 5px;">
+            ${{ "%.2f"|format(stats.week_collected_amount) }}
+        </div>
+    </div>
+</div>
+
+<!-- View Filters -->
+<div class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('collections', date=target_date, view='today') }}" 
+           class="btn {% if view_type == 'today' %}btn-primary{% else %}btn-secondary{% endif %}">
+            Hoy ({{ target_date }})
+        </a>
+        <a href="{{ url_for('collections', date=target_date, view='overdue') }}" 
+           class="btn {% if view_type == 'overdue' %}btn-primary{% else %}btn-secondary{% endif %}">
+            Vencidos
+        </a>
+        <a href="{{ url_for('collections', date=target_date, view='upcoming') }}" 
+           class="btn {% if view_type == 'upcoming' %}btn-primary{% else %}btn-secondary{% endif %}">
+            Próximos 7 días
+        </a>
+        <a href="{{ url_for('collections', date=target_date, view='all') }}" 
+           class="btn {% if view_type == 'all' %}btn-primary{% else %}btn-secondary{% endif %}">
+            Todos los Activos
+        </a>
+    </div>
+</div>
+
+<!-- Collections List -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            {% if view_type == 'today' %}
+                Pagos Programados para Hoy
+            {% elif view_type == 'overdue' %}
+                Pagos Vencidos
+            {% elif view_type == 'upcoming' %}
+                Próximos Pagos (7 días)
+            {% else %}
+                Todos los Préstamos Activos
+            {% endif %}
+            <span style="font-size: 1rem; color: #ccc;">({{ collections|length }} registros)</span>
+        </h3>
+    </div>
+    
+    {% if collections %}
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Contacto</th>
+                    <th>Préstamo #</th>
+                    <th>Cuota</th>
+                    <th>Saldo</th>
+                    {% if view_type == 'overdue' %}
+                    <th>Días Vencido</th>
+                    {% elif view_type == 'upcoming' %}
+                    <th>Fecha Vencimiento</th>
+                    {% endif %}
+                    <th>Frecuencia</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in collections %}
+                <tr {% if view_type == 'overdue' %}style="background-color: rgba(220, 53, 69, 0.1);"{% endif %}>
+                    <td>
+                        <div style="font-weight: 500;">{{ item.client_name }}</div>
+                        <small style="color: #ccc;">{{ item.cedula }}</small>
+                    </td>
+                    <td>
+                        {% if item.phone %}
+                            <div>{{ item.phone }}</div>
+                        {% endif %}
+                        {% if item.address %}
+                            <small style="color: #ccc;">{{ item.address[:30] }}{% if item.address|length > 30 %}...{% endif %}</small>
+                        {% endif %}
+                    </td>
+                    <td style="font-weight: bold; color: #ff6b35;">#{{ item.loan_id }}</td>
+                    <td style="font-weight: bold;">${{ "%.2f"|format(item.installment_amount) }}</td>
+                    <td style="font-weight: bold; color: #ff6b35;">${{ "%.2f"|format(item.balance) }}</td>
+                    {% if view_type == 'overdue' %}
+                    <td style="color: #dc3545; font-weight: bold;">{{ item.days_overdue|int }} días</td>
+                    {% elif view_type == 'upcoming' %}
+                    <td>{{ item.next_due_date }}</td>
+                    {% endif %}
+                    <td>{{ item.payment_frequency }}</td>
+                    <td>
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <button onclick="openQuickPayment({{ item.loan_id }}, '{{ item.client_name }}', {{ item.installment_amount }}, {{ item.balance }})" 
+                                    class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">
+                                Cobrar
+                            </button>
+                            <a href="{{ url_for('view_loan', loan_id=item.loan_id) }}" 
+                               class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">Ver</a>
+                            <a href="{{ url_for('view_client', client_id=item.client_id) }}" 
+                               class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">Cliente</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; color: #ccc; padding: 40px;">
+        {% if view_type == 'today' %}
+        <p>No hay pagos programados para hoy.</p>
+        {% elif view_type == 'overdue' %}
+        <p>¡Excelente! No hay pagos vencidos.</p>
+        {% elif view_type == 'upcoming' %}
+        <p>No hay pagos programados para los próximos 7 días.</p>
+        {% else %}
+        <p>No hay préstamos activos con saldo pendiente.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Quick Payment Modal -->
+<div id="quickPaymentModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #2d2d2d; padding: 30px; border-radius: 10px; width: 90%; max-width: 500px;">
+        <h3 style="color: #ff6b35; margin-bottom: 20px;">Registrar Pago Rápido</h3>
+        
+        <form id="quickPaymentForm">
+            <input type="hidden" id="modalLoanId" name="loan_id">
+            
+            <div class="form-group">
+                <label class="form-label">Cliente:</label>
+                <div id="modalClientName" style="font-size: 1.1rem; font-weight: 500;"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="modalAmount" class="form-label">Monto del Pago:</label>
+                <input type="number" id="modalAmount" name="amount" class="form-control" step="0.01" min="0.01" required>
+                <div style="margin-top: 5px;">
+                    <button type="button" onclick="setModalInstallment()" class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">
+                        Cuota Completa (<span id="modalInstallmentAmount">$0.00</span>)
+                    </button>
+                    <button type="button" onclick="setModalBalance()" class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">
+                        Saldo Total (<span id="modalBalance">$0.00</span>)
+                    </button>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="modalPaymentDate" class="form-label">Fecha del Pago:</label>
+                <input type="date" id="modalPaymentDate" name="payment_date" class="form-control" required>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="submit" class="btn btn-primary">Registrar Pago</button>
+                <button type="button" onclick="closeQuickPayment()" class="btn btn-secondary">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let currentModalData = {};
+
+function changeDate() {
+    const date = document.getElementById('dateFilter').value;
+    window.location.href = `{{ url_for('collections') }}?date=${date}&view={{ view_type }}`;
+}
+
+function openQuickPayment(loanId, clientName, installmentAmount, balance) {
+    currentModalData = {
+        loanId: loanId,
+        clientName: clientName,
+        installmentAmount: installmentAmount,
+        balance: balance
+    };
+    
+    document.getElementById('modalLoanId').value = loanId;
+    document.getElementById('modalClientName').textContent = clientName;
+    document.getElementById('modalInstallmentAmount').textContent = `$${installmentAmount.toFixed(2)}`;
+    document.getElementById('modalBalance').textContent = `$${balance.toFixed(2)}`;
+    document.getElementById('modalPaymentDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('modalAmount').value = installmentAmount.toFixed(2);
+    
+    document.getElementById('quickPaymentModal').style.display = 'block';
+}
+
+function closeQuickPayment() {
+    document.getElementById('quickPaymentModal').style.display = 'none';
+}
+
+function setModalInstallment() {
+    const amount = Math.min(currentModalData.installmentAmount, currentModalData.balance);
+    document.getElementById('modalAmount').value = amount.toFixed(2);
+}
+
+function setModalBalance() {
+    document.getElementById('modalAmount').value = currentModalData.balance.toFixed(2);
+}
+
+document.getElementById('quickPaymentForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('{{ url_for("quick_payment") }}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            closeQuickPayment();
+            location.reload(); // Refresh to show updated data
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al procesar el pago');
+    });
+});
+
+// Close modal when clicking outside
+document.getElementById('quickPaymentModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeQuickPayment();
+    }
+});
+</script>
+{% endblock %}

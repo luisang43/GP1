@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Préstamo #{{ loan.id }} - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 50px auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Editar Préstamo #{{ loan.id }}</h2>
+        </div>
+        
+        <div style="margin-bottom: 20px; padding: 15px; background: #3d3d3d; border-radius: 5px;">
+            <strong style="color: #ff6b35;">Cliente:</strong> {{ loan.client_name }}<br>
+            <strong style="color: #ff6b35;">Monto:</strong> ${{ "%.2f"|format(loan.amount) }}<br>
+            <strong style="color: #ff6b35;">Cuota:</strong> ${{ "%.2f"|format(loan.installment_amount) }}
+        </div>
+        
+        <form method="POST">
+            <div class="form-group">
+                <label for="status" class="form-label">Estado del Préstamo:</label>
+                <select id="status" name="status" class="form-control" required>
+                    <option value="active" {% if loan.status == 'active' %}selected{% endif %}>Activo</option>
+                    <option value="completed" {% if loan.status == 'completed' %}selected{% endif %}>Completado</option>
+                    <option value="defaulted" {% if loan.status == 'defaulted' %}selected{% endif %}>En Mora</option>
+                </select>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 30px;">
+                <button type="submit" class="btn btn-primary">Actualizar Préstamo</button>
+                <a href="{{ url_for('view_loan', loan_id=loan.id) }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

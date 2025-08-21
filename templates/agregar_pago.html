@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar Pago - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 50px auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Registrar Nuevo Pago</h2>
+        </div>
+        
+        <form method="POST" id="paymentForm">
+            <div class="form-group">
+                <label for="loan_id" class="form-label">Préstamo: *</label>
+                <select id="loan_id" name="loan_id" class="form-control" required onchange="loadLoanInfo()">
+                    <option value="">Seleccionar préstamo...</option>
+                    {% for loan in loans %}
+                    <option value="{{ loan.id }}" data-balance="{{ loan.balance }}" data-installment="{{ loan.installment_amount }}">
+                        #{{ loan.id }} - {{ loan.client_name }} ({{ loan.cedula }}) - Saldo: ${{ "%.2f"|format(loan.balance) }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Loan Information Display -->
+            <div id="loanInfo" style="display: none; background: #3d3d3d; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                <h4 style="color: #ff6b35; margin-bottom: 10px;">Información del Préstamo</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <strong>Cliente:</strong><br>
+                        <span id="clientName">-</span>
+                    </div>
+                    <div>
+                        <strong>Cuota sugerida:</strong><br>
+                        <span id="installmentAmount">$0.00</span>
+                    </div>
+                    <div>
+                        <strong>Saldo restante:</strong><br>
+                        <span id="remainingBalance" style="color: #ff6b35;">$0.00</span>
+                    </div>
+                    <div>
+                        <strong>Pagos realizados:</strong><br>
+                        <span id="paymentsMade">0</span> de <span id="totalInstallments">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="amount" class="form-label">Monto del Pago: *</label>
+                <input type="number" id="amount" name="amount" class="form-control" 
+                       step="0.01" min="0.01" required>
+                <div style="margin-top: 5px;">
+                    <button type="button" onclick="setInstallmentAmount()" class="btn btn-secondary" 
+                            style="padding: 5px 10px; font-size: 12px;" id="setInstallmentBtn" disabled>
+                        Usar Cuota Completa
+                    </button>
+                    <button type="button" onclick="setRemainingBalance()" class="btn btn-secondary" 
+                            style="padding: 5px 10px; font-size: 12px;" id="setBalanceBtn" disabled>
+                        Pagar Todo el Saldo
+                    </button>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="payment_date" class="form-label">Fecha del Pago: *</label>
+                <input type="date" id="payment_date" name="payment_date" class="form-control" 
+                       value="{{ datetime.now().strftime('%Y-%m-%d') }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="installment_number" class="form-label">Número de Cuota:</label>
+                <input type="number" id="installment_number" name="installment_number" class="form-control" 
+                       min="1" placeholder="Opcional">
+                <small style="color: #ccc;">Dejar vacío si no corresponde a una cuota específica</small>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 30px;">
+                <button type="submit" class="btn btn-primary">Registrar Pago</button>
+                <a href="{{ url_for('payments') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+        
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #404040;">
+            <small style="color: #ccc;">* Campos obligatorios</small>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentLoanInfo = null;
+
+function loadLoanInfo() {
+    const loanSelect = document.getElementById('loan_id');
+    const loanId = loanSelect.value;
+    
+    if (!loanId) {
+        document.getElementById('loanInfo').style.display = 'none';
+        document.getElementById('setInstallmentBtn').disabled = true;
+        document.getElementById('setBalanceBtn').disabled = true;
+        return;
+    }
+    
+    fetch(`/api/loan_info/${loanId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                alert('Error al cargar información del préstamo');
+                return;
+            }
+            
+            currentLoanInfo = data;
+            
+            // Update display
+            document.getElementById('clientName').textContent = data.client_name;
+            document.getElementById('installmentAmount').textContent = `$${data.installment_amount.toFixed(2)}`;
+            document.getElementById('remainingBalance').textContent = `$${data.remaining_balance.toFixed(2)}`;
+            document.getElementById('paymentsMade').textContent = data.payments_made;
+            document.getElementById('totalInstallments').textContent = data.total_installments;
+            
+            // Show loan info
+            document.getElementById('loanInfo').style.display = 'block';
+            
+            // Enable buttons
+            document.getElementById('setInstallmentBtn').disabled = false;
+            document.getElementById('setBalanceBtn').disabled = false;
+            
+            // Suggest next installment number
+            const nextInstallment = data.payments_made + 1;
+            if (nextInstallment <= data.total_installments) {
+                document.getElementById('installment_number').value = nextInstallment;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al cargar información del préstamo');
+        });
+}
+
+function setInstallmentAmount() {
+    if (currentLoanInfo) {
+        const amount = Math.min(currentLoanInfo.installment_amount, currentLoanInfo.remaining_balance);
+        document.getElementById('amount').value = amount.toFixed(2);
+    }
+}
+
+function setRemainingBalance() {
+    if (currentLoanInfo) {
+        document.getElementById('amount').value = currentLoanInfo.remaining_balance.toFixed(2);
+    }
+}
+
+// Set today's date by default
+document.getElementById('payment_date').value = new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}

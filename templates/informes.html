@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Reportes del Sistema{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header-section">
+        <h1>Reportes del Sistema</h1>
+        <p>Análisis detallado del rendimiento del sistema de préstamos</p>
+    </div>
+
+    <div class="reports-grid">
+        <!-- Monthly Collections -->
+        <div class="report-card">
+            <h3>Cobranzas Mensuales (Últimos 12 meses)</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Mes</th>
+                            <th>Cantidad de Pagos</th>
+                            <th>Monto Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for collection in monthly_collections %}
+                        <tr>
+                            <td>{{ collection.month }}</td>
+                            <td>{{ collection.payment_count }}</td>
+                            <td>${{ "%.2f"|format(collection.total_amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Loan Status -->
+        <div class="report-card">
+            <h3>Estado de Préstamos</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Estado</th>
+                            <th>Cantidad</th>
+                            <th>Monto Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for status in loan_status %}
+                        <tr>
+                            <td>
+                                <span class="status-badge status-{{ status.status }}">
+                                    {{ status.status.title() }}
+                                </span>
+                            </td>
+                            <td>{{ status.count }}</td>
+                            <td>${{ "%.2f"|format(status.total_amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Top Clients -->
+        <div class="report-card">
+            <h3>Top 10 Clientes por Monto Prestado</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Cédula</th>
+                            <th>Préstamos</th>
+                            <th>Monto Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for client in top_clients %}
+                        <tr>
+                            <td>{{ client.name }}</td>
+                            <td>{{ client.cedula }}</td>
+                            <td>{{ client.loan_count }}</td>
+                            <td>${{ "%.2f"|format(client.total_loaned) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Overdue Loans -->
+        <div class="report-card">
+            <h3>Préstamos Vencidos</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID Préstamo</th>
+                            <th>Cliente</th>
+                            <th>Monto</th>
+                            <th>Fecha Vencimiento</th>
+                            <th>Días Vencido</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loan in overdue_loans %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('view_loan', loan_id=loan.id) }}" class="loan-link">
+                                    #{{ loan.id }}
+                                </a>
+                            </td>
+                            <td>{{ loan.name }}</td>
+                            <td>${{ "%.2f"|format(loan.amount) }}</td>
+                            <td>{{ loan.next_payment_date }}</td>
+                            <td>
+                                <span class="overdue-days">{{ "%.0f"|format(loan.days_overdue) }} días</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions-section">
+        <a href="{{ url_for('settings') }}" class="btn btn-secondary">Volver a Configuración</a>
+        <button onclick="window.print()" class="btn btn-primary">Imprimir Reportes</button>
+    </div>
+</div>
+
+<style>
+.reports-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+.report-card {
+    background: white;
+    border-radius: 10px;
+    padding: 2rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border-left: 4px solid #ff6b35;
+}
+
+.report-card h3 {
+    color: #2c3e50;
+    margin-bottom: 1.5rem;
+    font-size: 1.2rem;
+}
+
+.overdue-days {
+    background: #e74c3c;
+    color: white;
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.loan-link {
+    color: #ff6b35;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.loan-link:hover {
+    text-decoration: underline;
+}
+
+.actions-section {
+    margin-top: 2rem;
+    text-align: center;
+}
+
+.actions-section .btn {
+    margin: 0 1rem;
+}
+
+@media print {
+    .actions-section {
+        display: none;
+    }
+}
+</style>
+{% endblock %}

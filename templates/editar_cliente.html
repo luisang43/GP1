@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Cliente - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 50px auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Editar Cliente</h2>
+        </div>
+        
+        <form method="POST">
+            <div class="form-group">
+                <label for="name" class="form-label">Nombre Completo: *</label>
+                <input type="text" id="name" name="name" class="form-control" required 
+                       value="{{ request.form.name if request.form else client.name }}">
+            </div>
+            
+            <div class="form-group">
+                <label for="cedula" class="form-label">Cédula: *</label>
+                <input type="text" id="cedula" name="cedula" class="form-control" required 
+                       value="{{ request.form.cedula if request.form else client.cedula }}">
+            </div>
+            
+            <div class="form-group">
+                <label for="phone" class="form-label">Teléfono:</label>
+                <input type="tel" id="phone" name="phone" class="form-control" 
+                       value="{{ request.form.phone if request.form else (client.phone or '') }}">
+            </div>
+            
+            <div class="form-group">
+                <label for="address" class="form-label">Dirección:</label>
+                <textarea id="address" name="address" class="form-control" rows="3">{{ request.form.address if request.form else (client.address or '') }}</textarea>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 30px;">
+                <button type="submit" class="btn btn-primary">Actualizar Cliente</button>
+                <a href="{{ url_for('clients') }}" class="btn btn-secondary">Cancelar</a>
+                <a href="{{ url_for('view_client', client_id=client.id) }}" class="btn btn-secondary">Ver Perfil</a>
+            </div>
+        </form>
+        
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #404040;">
+            <small style="color: #ccc;">* Campos obligatorios</small>
+        </div>
+    </div>
+</div>
+{% endblock %}

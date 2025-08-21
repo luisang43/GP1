@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Pago #{{ payment.id }} - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h1 style="color: #ff6b35;">Pago #{{ payment.id }}</h1>
+    <div style="display: flex; gap: 10px;">
+        <a href="{{ url_for('download_receipt', payment_id=payment.id) }}" class="btn btn-primary">Descargar Recibo PDF</a>
+        <a href="{{ url_for('payments') }}" class="btn btn-secondary">Volver a Pagos</a>
+    </div>
+</div>
+
+<!-- Payment Information -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 30px;">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Información del Pago</h3>
+        </div>
+        
+        <div style="display: grid; gap: 15px;">
+            <div>
+                <strong style="color: #ff6b35;">Monto Pagado:</strong><br>
+                <span style="font-size: 1.5rem; font-weight: bold;">${{ "%.2f"|format(payment.amount) }}</span>
+            </div>
+            <div>
+                <strong style="color: #ff6b35;">Fecha del Pago:</strong><br>
+                <span style="font-size: 1.1rem;">{{ payment.payment_date }}</span>
+            </div>
+            {% if payment.installment_number %}
+            <div>
+                <strong style="color: #ff6b35;">Cuota #:</strong><br>
+                <span style="font-size: 1.1rem;">{{ payment.installment_number }}</span>
+            </div>
+            {% endif %}
+            <div>
+                <strong style="color: #ff6b35;">Registrado:</strong><br>
+                <span style="font-size: 1rem;">{{ payment.created_at[:16] }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Información del Cliente</h3>
+        </div>
+        
+        <div style="display: grid; gap: 15px;">
+            <div>
+                <strong style="color: #ff6b35;">Nombre:</strong><br>
+                <span style="font-size: 1.1rem;">{{ payment.client_name }}</span>
+            </div>
+            <div>
+                <strong style="color: #ff6b35;">Cédula:</strong><br>
+                <span style="font-size: 1.1rem;">{{ payment.cedula }}</span>
+            </div>
+            {% if payment.phone %}
+            <div>
+                <strong style="color: #ff6b35;">Teléfono:</strong><br>
+                <span style="font-size: 1.1rem;">{{ payment.phone }}</span>
+            </div>
+            {% endif %}
+            <div style="margin-top: 10px;">
+                <a href="{{ url_for('view_client', client_id=payment.client_id) }}" class="btn btn-secondary">Ver Perfil del Cliente</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Information -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Información del Préstamo #{{ payment.loan_id }}</h3>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+        <div>
+            <strong style="color: #ff6b35;">Monto Original:</strong><br>
+            <span style="font-size: 1.1rem;">${{ "%.2f"|format(payment.amount) }}</span>
+        </div>
+        <div>
+            <strong style="color: #ff6b35;">Tasa de Interés:</strong><br>
+            <span style="font-size: 1.1rem;">{{ payment.interest_rate }}%</span>
+        </div>
+        <div>
+            <strong style="color: #ff6b35;">Total del Préstamo:</strong><br>
+            <span style="font-size: 1.1rem;">${{ "%.2f"|format(payment.total_loan_amount) }}</span>
+        </div>
+        <div>
+            <strong style="color: #ff6b35;">Cuota Regular:</strong><br>
+            <span style="font-size: 1.1rem;">${{ "%.2f"|format(payment.installment_amount) }}</span>
+        </div>
+        <div>
+            <strong style="color: #ff6b35;">Frecuencia:</strong><br>
+            <span style="font-size: 1.1rem;">{{ payment.payment_frequency }}</span>
+        </div>
+        <div>
+            <strong style="color: #ff6b35;">Estado:</strong><br>
+            {% if payment.status == 'active' %}
+                <span style="color: #28a745; font-size: 1.1rem;">Activo</span>
+            {% elif payment.status == 'completed' %}
+                <span style="color: #6c757d; font-size: 1.1rem;">Completado</span>
+            {% else %}
+                <span style="font-size: 1.1rem;">{{ payment.status }}</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div style="margin-top: 20px;">
+        <a href="{{ url_for('view_loan', loan_id=payment.loan_id) }}" class="btn btn-primary">Ver Detalles del Préstamo</a>
+    </div>
+</div>
+
+<!-- Balance Information -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">${{ "%.2f"|format(payment.total_loan_amount) }}</div>
+        <div class="stat-label">Total del Préstamo</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">${{ "%.2f"|format(payment.amount) }}</div>
+        <div class="stat-label">Este Pago</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">${{ "%.2f"|format(remaining_balance) }}</div>
+        <div class="stat-label">Saldo Restante</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-number">{{ ((payment.total_loan_amount - remaining_balance) / payment.total_loan_amount * 100)|round(1) }}%</div>
+        <div class="stat-label">Progreso</div>
+    </div>
+</div>
+
+<!-- Actions -->
+<div style="text-align: center; margin-top: 30px;">
+    <a href="{{ url_for('download_receipt', payment_id=payment.id) }}" class="btn btn-primary" style="margin: 10px;">
+        📄 Descargar Recibo PDF
+    </a>
+    <a href="{{ url_for('add_payment') }}" class="btn btn-secondary" style="margin: 10px;">
+        Registrar Otro Pago
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Usuarios - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h1 style="color: #ff6b35;">Gestión de Usuarios</h1>
+    <a href="{{ url_for('register') }}" class="btn btn-primary">Nuevo Usuario</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Lista de Usuarios</h3>
+    </div>
+    
+    {% if users %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th>Nombre Completo</th>
+                <th>Tipo</th>
+                <th>Estado</th>
+                <th>Último Acceso</th>
+                <th>Creado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{ user.username }}</td>
+                <td>{{ user.full_name or 'N/A' }}</td>
+                <td>
+                    {% if user.is_admin %}
+                        <span style="color: #ff6b35; font-weight: bold;">Admin</span>
+                    {% else %}
+                        Usuario
+                    {% endif %}
+                </td>
+                <td>
+                    {% if user.is_active %}
+                        <span style="color: #28a745;">Activo</span>
+                    {% else %}
+                        <span style="color: #dc3545;">Inactivo</span>
+                    {% endif %}
+                </td>
+                <td>{{ user.last_login or 'Nunca' }}</td>
+                <td>{{ user.created_at }}</td>
+                <td>
+                    {% if user.id != session.user_id %}
+                    <a href="{{ url_for('toggle_user', user_id=user.id) }}" 
+                       class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">
+                        {% if user.is_active %}Desactivar{% else %}Activar{% endif %}
+                    </a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="text-align: center; color: #ccc; padding: 40px;">No hay usuarios registrados.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Préstamos - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h1 style="color: #ff6b35;">Gestión de Préstamos</h1>
+    <a href="{{ url_for('add_loan') }}" class="btn btn-primary">Nuevo Préstamo</a>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 20px;">
+    <form method="GET" style="display: flex; gap: 15px; align-items: end; flex-wrap: wrap;">
+        <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+            <label for="search" class="form-label">Buscar:</label>
+            <input type="text" id="search" name="search" class="form-control" 
+                   placeholder="Cliente, cédula o ID préstamo..." value="{{ search }}">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="status" class="form-label">Estado:</label>
+            <select id="status" name="status" class="form-control" style="width: 150px;">
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Todos</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Activos</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completados</option>
+                <option value="defaulted" {% if status_filter == 'defaulted' %}selected{% endif %}>En Mora</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        {% if search or status_filter != 'all' %}
+        <a href="{{ url_for('loans') }}" class="btn btn-secondary">Limpiar</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            Lista de Préstamos
+            <span style="font-size: 1rem; color: #ccc;">({{ loans|length }} préstamos)</span>
+        </h3>
+    </div>
+    
+    {% if loans %}
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Cliente</th>
+                    <th>Monto</th>
+                    <th>Interés</th>
+                    <th>Frecuencia</th>
+                    <th>Cuota</th>
+                    <th>Pagado</th>
+                    <th>Saldo</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for loan in loans %}
+                <tr>
+                    <td style="font-weight: bold; color: #ff6b35;">#{{ loan.id }}</td>
+                    <td>
+                        <div>{{ loan.client_name }}</div>
+                        <small style="color: #ccc;">{{ loan.cedula }}</small>
+                    </td>
+                    <td>${{ "%.2f"|format(loan.amount) }}</td>
+                    <td>{{ loan.interest_rate }}%</td>
+                    <td>{{ loan.payment_frequency }}</td>
+                    <td>${{ "%.2f"|format(loan.installment_amount) }}</td>
+                    <td>${{ "%.2f"|format(loan.total_paid) }}</td>
+                    <td>
+                        {% if loan.balance > 0 %}
+                            <span style="color: #ff6b35;">${{ "%.2f"|format(loan.balance) }}</span>
+                        {% else %}
+                            <span style="color: #28a745;">$0.00</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if loan.status == 'active' %}
+                            <span style="color: #28a745;">Activo</span>
+                        {% elif loan.status == 'completed' %}
+                            <span style="color: #6c757d;">Completado</span>
+                        {% elif loan.status == 'defaulted' %}
+                            <span style="color: #dc3545;">En Mora</span>
+                        {% else %}
+                            {{ loan.status }}
+                        {% endif %}
+                    </td>
+                    <td>{{ loan.start_date }}</td>
+                    <td>
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <a href="{{ url_for('view_loan', loan_id=loan.id) }}" 
+                               class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Ver</a>
+                            <a href="{{ url_for('edit_loan', loan_id=loan.id) }}" 
+                               class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">Editar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; color: #ccc; padding: 40px;">
+        {% if search or status_filter != 'all' %}
+        <p>No se encontraron préstamos con los filtros aplicados</p>
+        <a href="{{ url_for('loans') }}" class="btn btn-secondary" style="margin-top: 15px;">Ver todos los préstamos</a>
+        {% else %}
+        <p>No hay préstamos registrados aún.</p>
+        <a href="{{ url_for('add_loan') }}" class="btn btn-primary" style="margin-top: 15px;">Crear primer préstamo</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

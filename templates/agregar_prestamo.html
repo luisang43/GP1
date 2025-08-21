@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Nuevo Préstamo - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 50px auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Crear Nuevo Préstamo</h2>
+        </div>
+        
+        <form method="POST">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <div>
+                    <div class="form-group">
+                        <label for="client_id" class="form-label">Cliente: *</label>
+                        <select id="client_id" name="client_id" class="form-control" required>
+                            <option value="">Seleccionar cliente...</option>
+                            {% for client in clients %}
+                            <option value="{{ client.id }}">{{ client.name }} ({{ client.cedula }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="amount" class="form-label">Monto del Préstamo: *</label>
+                        <input type="number" id="amount" name="amount" class="form-control" 
+                               step="0.01" min="1" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <!-- Cambiando name de payment_frequency a frequency para coincidir con p.py -->
+                        <label for="frequency" class="form-label">Frecuencia de Pago: *</label>
+                        <select id="frequency" name="frequency" class="form-control" required>
+                            <option value="">Seleccionar frecuencia...</option>
+                            <option value="daily">Diario</option>
+                            <option value="weekly">Semanal</option>
+                            <option value="biweekly">Quincenal</option>
+                            <option value="monthly">Mensual</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <!-- Cambiando name de installments a term para coincidir con p.py -->
+                        <label for="term" class="form-label">Número de Cuotas: *</label>
+                        <input type="number" id="term" name="term" class="form-control" 
+                               min="1" required>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="form-group">
+                        <label for="interest_rate" class="form-label">Tasa de Interés (%):</label>
+                        <input type="number" id="interest_rate" name="interest_rate" class="form-control" 
+                               step="0.01" min="0" placeholder="Usar tasa por defecto">
+                        <small style="color: #ccc;">Dejar vacío para usar tasa por defecto</small>
+                    </div>
+                    
+                    <!-- Removed JavaScript calculations and dynamic results -->
+                    <div style="background: #3d3d3d; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+                        <h4 style="color: #ff6b35; margin-bottom: 10px;">Información</h4>
+                        <p style="color: #ccc; margin: 0;">Los cálculos del préstamo se realizarán automáticamente al crear el préstamo.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 30px; justify-content: center;">
+                <!-- Removed disabled attribute and JavaScript dependency -->
+                <button type="submit" class="btn btn-primary">Crear Préstamo</button>
+                <a href="{{ url_for('loans') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+        
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #404040;">
+            <small style="color: #ccc;">* Campos obligatorios</small>
+        </div>
+    </div>
+</div>
+
+<!-- Removed all JavaScript code -->
+{% endblock %}

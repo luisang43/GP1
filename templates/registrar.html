@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Registrar Usuario - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 50px auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Registrar Nuevo Usuario</h2>
+        </div>
+        
+        <form method="POST">
+            <div class="form-group">
+                <label for="username" class="form-label">Nombre de Usuario:</label>
+                <input type="text" id="username" name="username" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="full_name" class="form-label">Nombre Completo:</label>
+                <input type="text" id="full_name" name="full_name" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password" class="form-label">Contraseña:</label>
+                <input type="password" id="password" name="password" class="form-control" required minlength="6">
+            </div>
+            
+            <div class="form-group">
+                <label for="confirm_password" class="form-label">Confirmar Contraseña:</label>
+                <input type="password" id="confirm_password" name="confirm_password" class="form-control" required minlength="6">
+            </div>
+            
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" name="is_admin" style="width: auto;">
+                    <span class="form-label" style="margin: 0;">Usuario Administrador</span>
+                </label>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">Crear Usuario</button>
+                <a href="{{ url_for('users') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Pagos - Sistema de Préstamos{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h1 style="color: #ff6b35;">Gestión de Pagos</h1>
+    <a href="{{ url_for('add_payment') }}" class="btn btn-primary">Registrar Pago</a>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 20px;">
+    <form method="GET" style="display: flex; gap: 15px; align-items: end; flex-wrap: wrap;">
+        <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
+            <label for="search" class="form-label">Buscar:</label>
+            <input type="text" id="search" name="search" class="form-control" 
+                   placeholder="Cliente, cédula o ID pago..." value="{{ search }}">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="loan_id" class="form-label">Préstamo:</label>
+            <select id="loan_id" name="loan_id" class="form-control" style="width: 200px;">
+                <option value="">Todos los préstamos</option>
+                {% for loan in loans %}
+                <option value="{{ loan.id }}" {% if loan_id == loan.id|string %}selected{% endif %}>
+                    #{{ loan.id }} - {{ loan.client_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        {% if search or loan_id %}
+        <a href="{{ url_for('payments') }}" class="btn btn-secondary">Limpiar</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">
+            Historial de Pagos
+            <span style="font-size: 1rem; color: #ccc;">({{ payments|length }} pagos)</span>
+        </h3>
+    </div>
+    
+    {% if payments %}
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Préstamo #</th>
+                    <th>Monto</th>
+                    <th>Cuota #</th>
+                    <th>Registrado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                <tr>
+                    <td style="font-weight: bold; color: #ff6b35;">#{{ payment.id }}</td>
+                    <td>{{ payment.payment_date }}</td>
+                    <td>
+                        <div>{{ payment.client_name }}</div>
+                        <small style="color: #ccc;">{{ payment.cedula }}</small>
+                    </td>
+                    <td>#{{ payment.loan_id }}</td>
+                    <td style="font-weight: bold;">${{ "%.2f"|format(payment.amount) }}</td>
+                    <td>{{ payment.installment_number or 'N/A' }}</td>
+                    <td>{{ payment.created_at[:16] }}</td>
+                    <td>
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <a href="{{ url_for('view_payment', payment_id=payment.id) }}" 
+                               class="btn btn-primary" style="padding: 5px 10px; font-size: 12px;">Ver</a>
+                            <a href="{{ url_for('download_receipt', payment_id=payment.id) }}" 
+                               class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">PDF</a>
+                            <a href="{{ url_for('delete_payment', payment_id=payment.id) }}" 
+                               class="btn btn-danger" style="padding: 5px 10px; font-size: 12px;"
+                               onclick="return confirm('¿Está seguro de eliminar este pago?')">Eliminar</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; color: #ccc; padding: 40px;">
+        {% if search or loan_id %}
+        <p>No se encontraron pagos con los filtros aplicados</p>
+        <a href="{{ url_for('payments') }}" class="btn btn-secondary" style="margin-top: 15px;">Ver todos los pagos</a>
+        {% else %}
+        <p>No hay pagos registrados aún.</p>
+        <a href="{{ url_for('add_payment') }}" class="btn btn-primary" style="margin-top: 15px;">Registrar primer pago</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
