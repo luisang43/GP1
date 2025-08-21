@@ -859,6 +859,9 @@ def quick_payment():
     return redirect(url_for('collections'))
 
 if __name__ == '__main__':
-    # Inicializar base de datos
-    init_db()
+    # Inicializar base de datos solo si no existe
+    if not os.path.exists('prestamos.db'):
+        init_db()
     app.run(debug=True, host='0.0.0.0', port=5000)
+
+
